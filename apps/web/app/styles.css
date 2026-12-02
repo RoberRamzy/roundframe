@@ -349,22 +349,193 @@ form .notice { margin-block: .35rem; }
 .product-entry .welcome, .entry > .welcome { align-content: center; gap: 1.25rem; }
 .product-entry .welcome > p { max-width: 40ch; line-height: 1.55; }
 .product-entry h1 { font-size: clamp(2.65rem, 5vw, 4.85rem); max-width: 12ch; }
-.quiz-preview { background: #d6eadd; min-width: 0; padding: clamp(1rem, 5vw, 3.5rem); border-radius: 16px; display: grid; align-items: center; }
-[data-theme="dark"] .quiz-preview { background: #224e3c; }
-.preview-card { background: var(--surface); display: grid; gap: 1rem; border: 1px solid var(--line); border-radius: 12px; padding: clamp(1rem, 3vw, 1.8rem); box-shadow: 0 16px 30px #123f2918; }
-.preview-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem .75rem; color: var(--muted); font-size: .8rem; font-weight: 600; }
-.preview-card progress { width: 100%; height: .35rem; accent-color: var(--accent); }
-.preview-answers { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
-.preview-answers li { border: 1px solid var(--line); border-radius: 7px; padding: .6rem .85rem; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.preview-answers [data-answer] { background: var(--tint); color: var(--ink); font-weight: 700; }
 [data-theme="dark"] .button.primary { color: var(--button-ink); }
 [data-theme="dark"] .notice.error { color: #ffd4cb; background: #4f2e31; border-color: #886363; }
 [data-theme="dark"] .notice.success { color: #bfe9cc; background: #284c3e; border-color: var(--line); }
 @media (max-width: 760px) {
   .guest-entry { grid-template-columns: minmax(0, 1fr); padding-block-start: .5rem; }
-  .guest-entry .quiz-preview { display: none; }
   .product-entry h1 { max-width: 15ch; }
   .header-inner { flex-wrap: wrap; padding-block: .65rem; }
   .header-inner nav { flex-wrap: wrap; }
-  .preview-card h2 { font-size: 1.45rem; }
+}
+
+/* Seasonal color follows the workspace. Light and dark follow the visitor. */
+.site[data-season] {
+  --paper: #f5eadb;
+  --surface: #fffaf2;
+  --ink: #302331;
+  --muted: #604b5a;
+  --accent: #643958;
+  --accent-hover: #46243d;
+  --tint: #ebd8e1;
+  --line: #dbbec6;
+  --field-border: #987788;
+  --focus: #825118;
+  --button-ink: #fff;
+  --snow: #fffdf6;
+  position: relative;
+  isolation: isolate;
+}
+.site[data-season="winter"] {
+  --paper: #e5eef3;
+  --surface: #fafcff;
+  --ink: #1e3446;
+  --muted: #415b6d;
+  --accent: #31576d;
+  --accent-hover: #233e52;
+  --tint: #d3e4ee;
+  --line: #bdceda;
+  --field-border: #728ba0;
+  --focus: #85561f;
+}
+.site[data-season="spring"] {
+  --paper: #edf2e4;
+  --surface: #fbfdf7;
+  --ink: #26392d;
+  --muted: #4c5e4c;
+  --accent: #426044;
+  --accent-hover: #2d4b32;
+  --tint: #e1eccc;
+  --line: #c8d5b7;
+  --field-border: #748867;
+  --focus: #865071;
+}
+.site[data-season="summer"] {
+  --paper: #faf0d7;
+  --surface: #fffaf0;
+  --ink: #243448;
+  --muted: #4b596a;
+  --accent: #285676;
+  --accent-hover: #1d405b;
+  --tint: #dceaf1;
+  --line: #e2ca9f;
+  --field-border: #847257;
+  --focus: #874d23;
+}
+.site[data-season][data-theme="dark"] {
+  --paper: #2e222c;
+  --surface: #3b2c37;
+  --ink: #fff3ec;
+  --muted: #dfc4ce;
+  --accent: #f3b9d3;
+  --accent-hover: #ffdaea;
+  --tint: #563a4e;
+  --line: #71596b;
+  --field-border: #a58b9c;
+  --focus: #ffd396;
+  --button-ink: #291d2c;
+}
+.site[data-season="winter"][data-theme="dark"] {
+  --paper: #172c3c;
+  --surface: #223c50;
+  --ink: #f4f9ff;
+  --muted: #c0d2e1;
+  --accent: #b6dfef;
+  --accent-hover: #d5f3fd;
+  --tint: #2d5167;
+  --line: #4a687d;
+  --field-border: #86a1b4;
+  --focus: #ffd396;
+}
+.site[data-season="spring"][data-theme="dark"] {
+  --paper: #24342b;
+  --surface: #304437;
+  --ink: #f7f8eb;
+  --muted: #c9d7c2;
+  --accent: #c9e4aa;
+  --accent-hover: #e8f3d5;
+  --tint: #3f5c48;
+  --line: #647769;
+  --field-border: #8ea592;
+  --focus: #f7cbdf;
+}
+.site[data-season="summer"][data-theme="dark"] {
+  --paper: #202f42;
+  --surface: #2d4053;
+  --ink: #fff7e5;
+  --muted: #c9d8e3;
+  --accent: #ffda8a;
+  --accent-hover: #ffebba;
+  --tint: #465464;
+  --line: #62768a;
+  --field-border: #91a5b9;
+  --focus: #a7dcf6;
+}
+.site[data-season] > :where(header, main, footer) { position: relative; z-index: 1; }
+.site[data-season] .site-header { background: var(--surface); }
+.site[data-season] .utility:hover { background: var(--tint); }
+.site[data-season] .entry { column-gap: clamp(1.7rem, 4vw, 4rem); align-items: center; }
+.site[data-season] .product-entry { grid-template-columns: minmax(0, .96fr) minmax(0, 1.25fr); }
+.site[data-season] .product-entry h1 { max-width: 13ch; text-wrap: balance; }
+.product-entry .welcome > .note { border-top: 1px solid var(--line); padding-top: 1rem; max-width: 36ch; }
+.site[data-season] .entry-card { padding: clamp(1rem, 2.9vw, 2.5rem); background: var(--surface); }
+.entry-card h1 { font-size: clamp(2rem, 4.1vw, 3.55rem); }
+.sign-in-welcome .season-art { margin-block-start: .5rem; }
+.season-art {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--tint);
+  border-radius: 16px;
+  aspect-ratio: 3 / 2;
+}
+.season-art[data-art] { background-image: url("/seasons/windows.webp"); background-size: 200% 200%; }
+.season-art[data-art="autumn"] { background-position: left top; }
+.season-art[data-art="spring"] { background-position: right top; }
+.season-art[data-art="summer"] { background-position: left bottom; }
+.season-art[data-art="winter"] { background-position: right bottom; }
+.entry > .season-art { box-shadow: 0 16px 35px -25px var(--ink); }
+.leaderboard-banner, .student-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(96px, 22%, 220px);
+  align-items: center;
+  gap: clamp(.6rem, 3vw, 2rem);
+  border-block-end: 1px solid var(--line);
+  padding-block-end: clamp(.7rem, 2vw, 1.1rem);
+  margin-block-end: .7rem;
+}
+.student-heading .subtle { margin-block-start: .5rem; }
+.leaderboard-banner h1 { overflow-wrap: anywhere; }
+.leaderboard-rank { display: inline-flex; align-items: center; gap: .4rem; }
+.leaderboard-rank-decoration { display: inline-flex; color: var(--accent); }
+.leaderboard-table [data-podium="2"] { background: color-mix(in srgb, var(--tint) 55%, var(--surface)); }
+.leaderboard-table [data-podium="3"] { background: color-mix(in srgb, var(--tint) 30%, var(--surface)); }
+.appearance-panel { border-block: 1px solid var(--line); padding-block: 1rem; }
+.appearance-panel fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.appearance-panel legend { font-family: var(--display); font-size: 1.55rem; padding: 0; margin-block-end: .4rem; }
+.season-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap: .65rem; margin-block-start: .85rem; }
+.season-option { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; overflow: hidden; }
+.season-option:hover, .season-option:has(input:checked) { border-color: var(--accent); background: var(--tint); }
+.season-option .season-art { border-radius: 0; }
+.season-option span { display: flex; align-items: center; gap: .4rem; padding: .5rem; min-height: 44px; }
+.season-option input { accent-color: var(--accent); }
+.effects-control span { border-radius: 5px; padding-inline: .45rem; background: var(--tint); color: var(--ink); }
+.snowfall { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.snowfall span {
+  position: absolute;
+  inset-inline-start: var(--x);
+  top: calc(-1 * var(--size));
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--snow);
+  box-shadow: 0 1px 3px #2a405938;
+  opacity: .88;
+  animation: snow-drift var(--duration) linear var(--delay) infinite;
+}
+.snowfall[data-paused="true"] span, .site:has(.quiz-top) .snowfall span { animation-play-state: paused; }
+.site:has(.quiz-top) :is(.snowfall, .effects-control) { visibility: hidden; }
+@keyframes snow-drift {
+  to { transform: translate3d(var(--drift), calc(100dvh + var(--size)), 0); }
+}
+@media (max-width: 760px) {
+  .site[data-season] .entry { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .site[data-season] .entry-card { padding: 1rem; }
+  .sign-in-entry .entry-card { grid-row: 1; }
+  .sign-in-entry .sign-in-welcome { display: none; }
+  .guest-entry .season-art { display: block; width: min(100%, 216px); justify-self: center; }
+  .leaderboard-banner h1, .student-heading h1 { font-size: clamp(1.68rem, 7vw, 2.5rem); }
+  .snowfall span:nth-child(n+13) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall, .effects-control { display: none; }
 }

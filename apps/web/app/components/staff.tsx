@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, errorText, groupHome, json, type CompetitionGroup, type Language, type Principal, type Translate } from "../api";
+import { api, errorText, groupHome, json, type CompetitionGroup, type Language, type Principal, type Season, type Translate } from "../api";
 import { Icon } from "./ui-icon";
+import { SeasonPicker } from "./seasons";
 import { Roster } from "./roster";
 import { Administration } from "./administration";
 import { StaffCompetitions } from "./staff-competitions";
@@ -12,8 +13,8 @@ import { AdminOverallLeaderboard } from "./leaderboard";
 
 type Section = "roster" | "administration" | "competitions" | "standings" | "groups";
 
-export function Staff({ principal, groupId, language }: {
-  principal: Principal; groupId: string; language: Language;
+export function Staff({ principal, groupId, language, season, onSeasonChange }: {
+  principal: Principal; groupId: string; language: Language; season: Season; onSeasonChange: (season: Season) => void;
 }) {
   const [section, setSection] = useState<Section>("roster");
   const admin = principal.role === "SUPER_ADMIN";
@@ -53,14 +54,14 @@ export function Staff({ principal, groupId, language }: {
     <div className="workspace-main">
       {section === "competitions" ? <StaffCompetitions admin={admin} language={language} t={t} groupArchived={!!currentGroup?.archivedAt} rosterKey={currentGroup?.rosterKey} />
         : section === "standings" ? <AdminOverallLeaderboard t={t} groupId={groupId}/>
-        : admin && section === "groups" ? <GroupSetup group={currentGroup} t={t} loadError={groupsError}/>
+        : admin && section === "groups" ? <GroupSetup group={currentGroup} t={t} loadError={groupsError} season={season} onSeasonChange={onSeasonChange}/>
         : admin && section === "administration" ? <Administration t={t} language={language} currentStaffId={principal.id} groupArchived={!!currentGroup?.archivedAt} />
         : <Roster t={t} />}
     </div>
   </main>;
 }
 
-function GroupSetup({ group, t, loadError }: { group?: CompetitionGroup; t: Translate; loadError: unknown }) {
+function GroupSetup({ group, t, loadError, season, onSeasonChange }: { group?: CompetitionGroup; t: Translate; loadError: unknown; season: Season; onSeasonChange: (season: Season) => void }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -93,6 +94,7 @@ function GroupSetup({ group, t, loadError }: { group?: CompetitionGroup; t: Tran
   return <section className="form-stack">
     <h1>{t("Workspace", "مساحة العمل")}</h1>
     {group && <h2 dir="auto">{group.name}</h2>}
+    {group && !group.archivedAt && <SeasonPicker saved={season} onSave={onSeasonChange} t={t}/>}
     {join && <div className="panel form-stack">
       <h3>{t("Roster sign-in link", "رابط دخول القائمة")}</h3>
       <p>{t("Share this link with participants you’ve enrolled.", "شارك هذا الرابط مع المشاركين المسجلين.")}</p>

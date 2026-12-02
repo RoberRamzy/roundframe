@@ -1,6 +1,6 @@
 export const DEFAULT_GROUP_ID = "00000000-0000-4000-8000-000000000001";
 export const groupIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-export type CompetitionGroup = { id: string; name: string; archivedAt?: string | null; rosterKey?: string; role?: "SUPER_ADMIN" | "SERVANT" };
+export type CompetitionGroup = { id: string; name: string; archivedAt?: string | null; rosterKey?: string; season: Season; role?: "SUPER_ADMIN" | "SERVANT" };
 
 export function groupHome(groupId?: string) {
   return groupId && groupId !== DEFAULT_GROUP_ID ? `/groups/${groupId}` : "/";
@@ -19,6 +19,9 @@ export function overallBoardPath(groupId?: string) {
 
 export type Grade = { id: string; name: string; archivedAt?: string | null; groupArchived?: boolean };
 export const gradeAvailable = (grade: Grade) => !grade.archivedAt && !grade.groupArchived;
+export const seasons = ["autumn", "winter", "spring", "summer"] as const;
+export type Season = typeof seasons[number];
+export const defaultSeason: Season = "autumn";
 export type Theme = "light" | "dark";
 export type Principal = {
   id: string;

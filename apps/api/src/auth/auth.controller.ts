@@ -44,6 +44,12 @@ export class AuthController {
   }
 
   @Public()
+  @Get('workspace-appearance')
+  workspaceAppearance(@Req() req: Request, @query(entryFilter) filter: z.infer<typeof entryFilter>) {
+    return this.auth.workspaceAppearance(req, filter.groupId, filter.invite);
+  }
+
+  @Public()
   @Get('grades/:gradeId/students')
   students(@param('gradeId') gradeId: string, @Req() req: Request, @query(entryFilter) filter: z.infer<typeof entryFilter>) {
     return this.auth.roster(gradeId, req, filter.groupId, filter.invite);
@@ -51,8 +57,8 @@ export class AuthController {
 
   @Public()
   @Get('competition-entry/:id')
-  competitionEntry(@param('id') id: string) {
-    return this.auth.competitionEntry(id);
+  competitionEntry(@param('id') id: string, @Req() req: Request, @query(entryFilter) filter: z.infer<typeof entryFilter>) {
+    return this.auth.competitionEntry(id, req, filter.invite);
   }
 
   @Public()

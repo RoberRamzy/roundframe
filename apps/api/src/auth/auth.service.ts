@@ -231,11 +231,22 @@ export class AuthService {
     });
   }
 
-  async competitionEntry(id: string) {
+  async workspaceAppearance(req: Request, groupId?: string, invite?: string) {
+    if (!groupId) return {};
+    const actor = await this.authenticate(sessionToken(req), groupId);
+    if (actor?.groupId !== groupId && !await this.rosterAllowed(req, groupId, invite)) return {};
+    return await this.db.competitionGroup.findUnique({ where: { id: groupId }, select: { season: true } }) ?? {};
+  }
+
+  async competitionEntry(id: string, req: Request, invite?: string) {
     const competition = await this.db.competition.findFirst({
-      where: { id, status: { not: 'DRAFT' } }, select: { groupId: true, guestEntry: true },
+      where: { id, status: { not: 'DRAFT' } }, select: { groupId: true, guestEntry: true, group: { select: { season: true, archivedAt: true } } },
     });
-    return { groupId: competition?.groupId ?? null, guestEntry: competition?.guestEntry ?? false };
+    if (!competition) return { groupId: null, guestEntry: false };
+    const appearance = competition.guestEntry && !competition.group.archivedAt
+      ? { season: competition.group.season }
+      : await this.workspaceAppearance(req, competition.groupId, invite);
+    return { groupId: competition.groupId, guestEntry: competition.guestEntry, ...appearance };
   }
 
   async roster(gradeId: string, req: Request, groupId = DEFAULT_GROUP_ID, invite?: string) {

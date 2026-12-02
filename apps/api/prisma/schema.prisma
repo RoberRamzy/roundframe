@@ -23,7 +23,15 @@ enum StaffRole {
   SERVANT
 }
 
+enum WorkspaceSeason {
+  autumn
+  spring
+  summer
+  winter
+}
+
 model CompetitionGroup {
+  season       WorkspaceSeason     @default(autumn)
   id           String              @id @default(uuid()) @db.Uuid
   name         String              @unique
   archivedAt   DateTime?           @db.Timestamptz(3)

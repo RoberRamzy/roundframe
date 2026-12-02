@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { ApiError, api, errorText, groupHome, json, overallBoardPath, type Language, type Theme, type Translate } from "../api";
+import { ApiError, api, errorText, groupHome, json, overallBoardPath, type Language, type Season, type Theme, type Translate } from "../api";
 import { SiteBrand } from "./site-brand";
 import { Icon } from "./ui-icon";
+import { EffectsToggle, SeasonArt, Snowfall } from "./seasons";
 
 type Row = { rank: number; name: string; grade: string; score: number; maxScore: number; competitions?: number };
 type Board = { scope: string; name: string | null; rows: Row[] };
@@ -20,7 +21,7 @@ function boardName(board: Board, t: Translate) {
 }
 
 const gradeOrder = new Intl.Collator("en", { numeric: true });
-const rankDecorations = [undefined, "star", "bell", "ornament"] as const;
+const rankDecorations = [undefined, "star", "medal", "laurel"] as const;
 
 function sortBoards(boards: Board[]) {
   return [...boards].sort((a, b) =>
@@ -211,7 +212,10 @@ export function AdminLeaderboard({ id, t }: { id: string; t: Translate }) {
   </section>;
 }
 
-export function PublicLeaderboard({ id, groupId, language, theme }: { id: string; groupId?: string; language: Language; theme: Theme }) {
+export function PublicLeaderboard({ id, groupId, language, theme, season, initialEffects }: {
+  id: string; groupId?: string; language: Language; theme: Theme; season: Season; initialEffects: boolean;
+}) {
+  const [effects, setEffects] = useState(initialEffects);
   const t: Translate = (en, ar) => language === "ar" ? ar : en;
   const cumulative = id === "all";
   const [boards, setBoards] = useState<PublicBoards | null>(null);
@@ -247,13 +251,16 @@ export function PublicLeaderboard({ id, groupId, language, theme }: { id: string
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [path]);
-  return <div className="site" data-theme={theme} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
+  return <div className="site" data-theme={theme} data-season={season} lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
     <header className="site-header"><div className="header-inner">
       <SiteBrand/>
       <Link href="/" className="utility">{t("Back to Roundframe", "العودة إلى Roundframe")}</Link>
     </div></header>
     <main id="main-content" className="student-shell form-stack public-leaderboard">
-      <h1 dir="auto">{cumulative ? overallTitle(t) : boards?.title ?? t("Leaderboard", "لوحة الترتيب")}</h1>
+      <div className="leaderboard-banner">
+        <h1 dir="auto">{cumulative ? overallTitle(t) : boards?.title ?? t("Leaderboard", "لوحة الترتيب")}</h1>
+        <SeasonArt season={season}/>
+      </div>
       {boards ? <div className="panel form-stack">
         {cumulative && <p className="subtle">{overallExplanation(t)}</p>}
         {boards.provisional && <p><span className="status">{t("Provisional", "ترتيب مؤقت")}</span></p>}
@@ -263,5 +270,7 @@ export function PublicLeaderboard({ id, groupId, language, theme }: { id: string
         : error ? <p role="alert">{error instanceof ApiError && [400, 404].includes(error.status) ? t("This leaderboard is unavailable.", "لوحة الترتيب غير متاحة.") : errorText(error, t)}</p>
           : <p role="status">{t("Loading standings…", "جارٍ تحميل الترتيب…")}</p>}
     </main>
+    {season === "winter" && <Snowfall enabled={effects}/>}
+    <footer className="site-footer"><bdi>Roundframe</bdi>{season === "winter" && <EffectsToggle enabled={effects} onChange={setEffects} t={t}/>}</footer>
   </div>;
 }

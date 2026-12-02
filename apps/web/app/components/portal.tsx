@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorText, groupHome, json, type Language, type Principal, type Theme, type Translate } from "../api";
+import { api, errorText, groupHome, json, type Language, type Principal, type Season, type Theme, type Translate } from "../api";
 import { Icon } from "./ui-icon";
 import { SignIn } from "./sign-in";
 import { Staff } from "./staff";
 import { Student } from "./student";
 import { SiteBrand } from "./site-brand";
+import { EffectsToggle, SeasonArt, Snowfall } from "./seasons";
 
 export function Portal({ staffEntry = false, competitionId, groupId, guestEntry = false, invite, setup,
-  initialLanguage, initialTheme, initialPrincipal }: {
+  initialLanguage, initialTheme, initialPrincipal, initialSeason, initialEffects }: {
   staffEntry?: boolean; competitionId?: string; groupId?: string; guestEntry?: boolean; invite?: string; setup?: string;
-  initialLanguage: Language; initialTheme: Theme; initialPrincipal: Principal | null;
+  initialLanguage: Language; initialTheme: Theme; initialPrincipal: Principal | null; initialSeason: Season; initialEffects: boolean;
 }) {
   const [language, setLanguage] = useState(initialLanguage);
   const [session, setSession] = useState(initialPrincipal);
   const [theme, setTheme] = useState(initialTheme);
+  const [season, setSeason] = useState(initialSeason);
+  const [effects, setEffects] = useState(initialEffects);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const t: Translate = (en, ar) => language === "ar" ? ar : en;
@@ -49,7 +52,7 @@ export function Portal({ staffEntry = false, competitionId, groupId, guestEntry 
     finally { setBusy(false); }
   }
 
-  return <div className="site" data-theme={theme} data-guest-quiz={guestEntry ? competitionId : undefined} dir={language === "ar" ? "rtl" : "ltr"} lang={language}>
+  return <div className="site" data-theme={theme} data-season={season} data-guest-quiz={guestEntry ? competitionId : undefined} dir={language === "ar" ? "rtl" : "ltr"} lang={language}>
     <a className="skip-link" href="#main-content">{t("Skip to content", "انتقل إلى المحتوى")}</a>
     <header className="site-header"><div className="header-inner">
       <SiteBrand/>
@@ -69,12 +72,12 @@ export function Portal({ staffEntry = false, competitionId, groupId, guestEntry 
       </nav>
     </div></header>
     {error ? <p className="site-notice notice error" role="alert">{errorText(error, t)}</p> : null}
-    {staffEntry && (setup || !principal) ? <SignIn staff setup={setup} t={t} onSignIn={next => {
+    {staffEntry && (setup || !principal) ? <SignIn staff setup={setup} t={t} season={season} onSignIn={next => {
       setSession(next);
       window.location.replace(`/staff?group=${next.groupId}`);
     }}/>
-      : staffEntry && principal && principal.groupId ? <Staff principal={principal} groupId={principal.groupId} language={language}/>
-      : principal && groupId ? <Student principal={principal} t={t} language={language} competitionId={competitionId}/>
+      : staffEntry && principal && principal.groupId ? <Staff principal={principal} groupId={principal.groupId} language={language} season={season} onSeasonChange={setSeason}/>
+      : principal && groupId ? <Student principal={principal} t={t} language={language} competitionId={competitionId} season={season}/>
       : guestEntry ? <main id="main-content" className="entry guest-entry">
         <section className="entry-card"><h1>{t("Join this quiz", "انضم إلى هذا الاختبار")}</h1>
           <p className="entry-description">{t("Choose the name that will appear on the leaderboard. Use this browser to resume.", "اختر الاسم الذي سيظهر على لوحة الترتيب. استخدم هذا المتصفح للمتابعة.")}</p>
@@ -83,27 +86,17 @@ export function Portal({ staffEntry = false, competitionId, groupId, guestEntry 
             <button className="button primary" disabled={busy}>{t("Join quiz", "انضم إلى الاختبار")}</button>
           </form>
         </section>
-        <QuizPreview t={t}/>
+        <SeasonArt season={season}/>
       </main>
-      : groupId ? <SignIn staff={false} groupId={groupId} invite={invite} t={t} onSignIn={setSession}/>
+      : groupId ? <SignIn staff={false} groupId={groupId} invite={invite} t={t} season={season} onSignIn={setSession}/>
       : <main id="main-content" className="entry product-entry">
-        <section className="welcome"><h1>{t("Run a quiz. See how everyone did.", "نظّم اختبارًا واطّلع على النتائج.")}</h1>
+        <section className="welcome"><h1>{t("Bring everyone together for a quiz.", "اجمع الجميع على اختبار ممتع.")}</h1>
           <p>{t("Build timed quizzes for teams, classes, and events. Invite a roster or share a guest link, then publish the standings when you’re ready.", "أنشئ اختبارات مؤقتة للفرق والمجموعات والفعاليات. ادعُ المشاركين أو شارك رابط الضيوف، ثم انشر الترتيب حين تكون مستعدًا.")}</p>
           <div className="record-actions"><Link className="button primary" href="/staff">{t("Open organizer dashboard", "افتح لوحة المنظّم")}</Link></div>
           <p className="note">{t("Joining a quiz? Open the link from your organizer.", "هل تشارك في اختبار؟ افتح الرابط الذي أرسله المنظّم.")}</p>
-        </section><QuizPreview t={t}/>
+        </section><SeasonArt season={season}/>
       </main>}
-    <footer className="site-footer"><bdi>Roundframe</bdi><span>{t("Need help? Contact your organizer.", "تحتاج مساعدة؟ تواصل مع المنظّم.")}</span></footer>
+    {season === "winter" && <Snowfall enabled={effects}/>}
+    <footer className="site-footer"><bdi>Roundframe</bdi>{season === "winter" && <EffectsToggle enabled={effects} onChange={setEffects} t={t}/>}</footer>
   </div>;
-}
-
-export function QuizPreview({ t }: { t: Translate }) {
-  return <aside className="quiz-preview" aria-label={t("Example quiz", "مثال على اختبار")}>
-    <div className="preview-card">
-      <div className="preview-meta"><span>{t("General knowledge", "معلومات عامة")}</span><span>{t("Example quiz", "مثال على اختبار")}</span></div>
-      <progress value={2} max={5} aria-label={t("Example progress", "تقدّم المثال")}/>
-      <h2>{t("Which planet is closest to the Sun?", "ما أقرب كوكب إلى الشمس؟")}</h2>
-      <ol className="preview-answers"><li>{t("Venus", "الزهرة")}</li><li data-answer="true">{t("Mercury", "عطارد")} <Icon name="check" size={18}/></li><li>{t("Mars", "المريخ")}</li></ol>
-    </div>
-  </aside>;
 }

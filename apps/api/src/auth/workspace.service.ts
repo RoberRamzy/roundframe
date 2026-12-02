@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, StaffRole } from '@prisma/client';
+import { Prisma, StaffRole, WorkspaceSeason } from '@prisma/client';
 import { Database } from '../database/database.module';
 import { digest, randomToken } from './credentials';
 import { lockGroup, requireActiveGrades } from './group-lifecycle';
@@ -23,12 +23,23 @@ export class WorkspaceService {
   async groups(actor: StaffPrincipal) {
     const memberships = await this.db.workspaceMember.findMany({
       where: { staffId: actor.id },
-      select: { role: true, group: { select: { id: true, name: true, rosterKey: true, archivedAt: true } } },
+      select: { role: true, group: { select: { id: true, name: true, rosterKey: true, archivedAt: true, season: true } } },
       orderBy: { group: { name: 'asc' } },
     });
     return memberships.map(({ role, group: { rosterKey, ...group } }) => ({
       ...group, role, ...(role === 'SUPER_ADMIN' ? { rosterKey } : {}),
     }));
+  }
+
+  changeAppearance(actor: StaffPrincipal, season: WorkspaceSeason) {
+    return this.db.$transaction(async tx => {
+      await lockStaff(tx, actor);
+      const groupId = groupOf(actor);
+      if ((await lockGroup(tx, groupId, true)).archivedAt) throw new ConflictException('This workspace is archived');
+      const updated = await tx.competitionGroup.update({ where: { id: groupId }, data: { season }, select: { season: true } });
+      await audit(tx, actor, 'WORKSPACE_APPEARANCE_CHANGED', { season });
+      return updated;
+    });
   }
 
   members(actor: StaffPrincipal) {

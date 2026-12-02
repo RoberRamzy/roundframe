@@ -165,6 +165,14 @@ export class LeaderboardService {
     }, true);
   }
 
+  async publicAppearance(id: string) {
+    const board = await this.db.competition.findFirst({
+      where: { id, publicLeaderboard: { not: Prisma.DbNull } },
+      select: { group: { select: { season: true } } },
+    });
+    return board?.group ?? {};
+  }
+
   publicBoard(id: string) {
     return this.db.$transaction(async tx => {
       const competition = await lockCompetition(tx, id);
@@ -220,7 +228,9 @@ export class LeaderboardService {
 
   async overallPublished(groupId: string, tx: Prisma.TransactionClient = this.db) {
     const setting = await tx.overallLeaderboard.findUnique({ where: { groupId } });
-    return { published: setting?.published ?? false };
+    if (!setting?.published) return { published: false };
+    const group = await tx.competitionGroup.findUnique({ where: { id: groupId }, select: { season: true } });
+    return { published: true, ...group };
   }
 
   overallPreview(actor: StaffPrincipal) {
@@ -320,6 +330,12 @@ export class LeaderboardController {
   @Get('leaderboards/all/:groupId')
   groupOverallPublic(@param('groupId') groupId: string) {
     return this.boards.overallPublic(groupId);
+  }
+
+  @Public()
+  @Get('leaderboards/:id/appearance')
+  publicAppearance(@param('id') id: string) {
+    return this.boards.publicAppearance(id);
   }
 
   @Public()

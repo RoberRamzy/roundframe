@@ -8,7 +8,7 @@ export const metadata = { robots: { index: false, follow: false }, referrer: "no
 export default async function StaffPage({ searchParams }: { searchParams: Promise<{ group?: string; setup?: string }> }) {
   const { group, setup } = await searchParams;
   const groupId = group && groupIdPattern.test(group) ? group : undefined;
-  const state = await initialState();
+  const state = await initialState({ staff: true });
   const workspace = groupId && state.initialPrincipal && state.initialPrincipal.role !== 'STUDENT'
     ? await initialState({ groupId }) : state;
   if (groupId && state.initialPrincipal && !workspace.initialPrincipal) notFound();

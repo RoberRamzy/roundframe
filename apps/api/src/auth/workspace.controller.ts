@@ -5,6 +5,7 @@ import { Actor, Roles } from './principal';
 import type { StaffPrincipal } from './principal';
 import { WorkspaceService } from './workspace.service';
 
+const appearance = z.strictObject({ season: z.enum(["autumn", "spring", "summer", "winter"]) });
 const assignment = z.strictObject({ role: z.enum(['SUPER_ADMIN', 'SERVANT']), gradeIds: z.array(z.uuid()).max(50) });
 const invite = assignment.extend({
   email: z.email().trim().toLowerCase(),
@@ -20,6 +21,12 @@ export class WorkspaceController {
   @Roles('SUPER_ADMIN', 'SERVANT')
   groups(@Actor() actor: StaffPrincipal) {
     return this.workspaces.groups(actor);
+  }
+
+  @Patch('appearance')
+  @bodyDocs(appearance)
+  changeAppearance(@Actor() actor: StaffPrincipal, @body(appearance) input: z.infer<typeof appearance>) {
+    return this.workspaces.changeAppearance(actor, input.season);
   }
 
   @Get('members')

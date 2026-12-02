@@ -10,5 +10,6 @@ export default async function GroupPage({ params, searchParams }: {
 }) {
   const [{ groupId }, { invite }] = await Promise.all([params, searchParams]);
   if (!groupIdPattern.test(groupId)) notFound();
-  return <Portal key={groupId} groupId={groupId} invite={invite && groupIdPattern.test(invite) ? invite : undefined} {...await initialState({ groupId })}/>;
+  const rosterInvite = invite && groupIdPattern.test(invite) ? invite : undefined;
+  return <Portal key={groupId} groupId={groupId} invite={rosterInvite} {...await initialState({ groupId, invite: rosterInvite })}/>;
 }

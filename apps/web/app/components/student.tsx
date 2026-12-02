@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, errorText, groupGradeQuery, groupHome, json, overallBoardPath, type Grade, type Language, type Principal, type Translate } from "../api";
+import { ApiError, api, errorText, groupGradeQuery, groupHome, json, overallBoardPath, type Grade, type Language, type Principal, type Season, type Translate } from "../api";
 import { displayDate, statusText, type Attempt, type StudentCompetition } from "../competition";
 import { Icon } from "./ui-icon";
+import { SeasonArt } from "./seasons";
 
 type SaveOperation = { questionId: string; itemIds: string[]; advance: boolean; revision: number };
 
@@ -12,8 +13,8 @@ function completed(competition: StudentCompetition) {
   return competition.attemptStatus === "SUBMITTED" || competition.attemptStatus === "TIMED_OUT";
 }
 
-export function Student({ principal, language, t, competitionId }: {
-  principal: Principal; language: Language; t: Translate; competitionId?: string;
+export function Student({ principal, language, t, competitionId, season }: {
+  principal: Principal; language: Language; t: Translate; competitionId?: string; season: Season;
 }) {
   const home = groupHome(principal.groupId);
   const overallPath = overallBoardPath(principal.groupId);
@@ -82,9 +83,12 @@ export function Student({ principal, language, t, competitionId }: {
 
   return <main id="main-content" className="student-shell student-competitions">
     <div className="student-heading">
-      <h1>{t("My quizzes", "مسابقاتي")}</h1>
+      <div>
+        <h1>{t("My quizzes", "مسابقاتي")}</h1>
+        <p className="subtle">{t("Welcome,", "مرحبًا،")} <bdi>{principal.displayName}</bdi>{grade && <> · <bdi>{grade}</bdi></>}</p>
+      </div>
+      <SeasonArt season={season}/>
     </div>
-    <p className="subtle">{t("Welcome,", "مرحبًا،")} <bdi>{principal.displayName}</bdi>{grade && <> · <bdi>{grade}</bdi></>}</p>
     {!competitionId && overallPublic && <Link className="link-button" href={overallPath} prefetch={false}>{t("Across-quiz leaderboard", "لوحة ترتيب جميع المسابقات")}</Link>}
     {error ? <p className="notice error section-description" role="alert">{errorText(error, t)}{" "}{competitions === null && <button className="link-button" type="button" onClick={refresh}>{t("Try again", "حاول مجددًا")}</button>}</p> : null}
     {selected ? <section className="panel student-detail">

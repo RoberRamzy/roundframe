@@ -1,14 +1,58 @@
 # Roundframe
 
-Roundframe lets teams, schools, clubs, and event organizers run scored quizzes and publish standings. Each workspace has its own organizers, cohorts, rosters, quizzes, and leaderboard settings. The interface supports English and Arabic, with light and dark appearance.
+Roundframe is a workspace-based quiz platform for teams, schools, clubs, and events. Create a quiz, invite a roster or share a guest link, and publish standings when your group is ready.
+
+![Roundframe's autumn welcome screen](docs/images/welcome.webp)
+
+## What it does
+
+| Feature | How it works |
+| --- | --- |
+| Workspaces and cohorts | Owners manage workspace settings and invite organizers. Organizers can manage the cohorts assigned to them. |
+| Roster entry | Import participants from Excel or CSV, issue one-time activation codes, and let participants return with a six-digit PIN. |
+| Guest entry | An owner can share a quiz link. Guests choose a display name and can resume their attempt in the same browser. |
+| Quizzes and review | Set the schedule and timer, add multiple-choice or ordering questions, and review submitted attempts. Authorized staff can correct answer keys and manage replacement attempts. |
+| Live and cumulative standings | Publish an individual quiz board or cumulative workspace standings. Shared boards display participant aliases. Guest scores contribute only to their individual quiz. |
+| Appearance | Owners choose Spring, Summer, Autumn, or Winter. Visitors can use light or dark mode in English or Arabic. Winter snowfall respects reduced motion and pauses during a timed attempt. |
+
+![Winter leaderboard for a synthetic general-knowledge quiz](docs/images/leaderboard.webp)
+
+## How it works
+
+1. **Set up a workspace.** Provision an owner, send invitations to organizers, and create cohorts if you plan to enroll a roster.
+2. **Create and share a quiz.** Add questions, choose an entry mode, set the schedule, and activate the quiz. Participants enter through a roster invitation or a guest link.
+3. **Review and publish.** The API saves answers and scores completed attempts. Authorized staff can review outcomes and publish standings. A live leaderboard is marked provisional until results are published.
+
+## System design
+
+```mermaid
+flowchart LR
+    User["Participant, guest, or organizer"]
+    Web["Next.js and React<br/>Web interface"]
+    API["NestJS REST API<br/>Workspace access, attempts, scoring, and publication"]
+    DB[("PostgreSQL<br/>Workspaces, rosters, quizzes, and scores")]
+
+    User -->|Browser| Web
+    Web -->|Same-origin API proxy| API
+    API -->|Prisma and transactions| DB
+```
+
+The API checks workspace membership and cohort permissions on protected requests. It controls attempt deadlines, saves answers with revision checks, and calculates scores from question snapshots. Public leaderboard endpoints expose standings only when published. Per-workspace seasons are saved in PostgreSQL. The browser keeps each visitor's language, light or dark preference, and seasonal-effects setting.
+
+| Location | Stack and responsibility |
+| --- | --- |
+| [`apps/web`](apps/web) | Next.js App Router, React, TypeScript, and CSS. Provides the welcome screens, quiz player, staff tools, and leaderboards. |
+| [`apps/api`](apps/api) | NestJS, Zod, Prisma, and PostgreSQL. Owns sessions, permissions, scheduling, persistence, scoring, and publication. |
+| [`apps/api/prisma`](apps/api/prisma) | Database schema, migrations, and workspace provisioning. |
+| [`tests`](tests) and [`apps/api/test`](apps/api/test) | Playwright browser tests and PostgreSQL-backed API tests. |
 
 ## Run locally
 
-Requirements are Node.js 24.12 or later, npm, and Docker with Compose.
+Use Node.js 24.12 or later, npm, and Docker with Compose.
 
 ```sh
 cp .env.example .env
-# Set POSTGRES_PASSWORD and the matching DATABASE_URL password in .env.
+# Set POSTGRES_PASSWORD and the matching password in DATABASE_URL.
 set -a
 . ./.env
 set +a
@@ -21,31 +65,29 @@ npm run db:migrate --prefix apps/api
 npm run workspace:provision --prefix apps/api
 ```
 
-Start the web and API processes in separate terminals that have loaded the same environment.
+Run the following commands in separate terminals, with the same `.env` loaded in both.
 
 ```sh
 npm start --prefix apps/api
 npm start --prefix apps/web
 ```
 
-Open the owner setup link printed by the provisioning command. Run the command with another workspace name and owner email to provision a second workspace. An existing organizer who accepts a new invitation signs in with their current password and can switch between their workspaces.
+Visit [localhost:3000](http://localhost:3000) or follow the owner setup link printed by the provisioning command. Use a new, unclaimed owner link for browser tests.
 
-## Run a quiz
-
-- For roster entry, create cohorts, import or add participants, and send the workspace entry link and individual activation codes. Participants sign in with a six-digit PIN after activation.
-- For guest entry, an owner creates a guest-link quiz and copies its direct link. A guest chooses a display name and resumes with the same browser. Guest results contribute only to that quiz's standings.
-- Add questions to the quiz, choose the schedule and timer, and activate it. Organizers can review attempts and publish a live quiz leaderboard or workspace-wide standings. Published links show display names. Private results and roster data remain available to authorized workspace staff.
-
-## Verification
+## Verify
 
 ```sh
 TEST_DATABASE_URL="$DATABASE_URL" npm test --prefix apps/api
 npx playwright install chromium
+
+export ROUND_FRAME_TEST_ORIGIN=http://localhost:3000
+export ROUND_FRAME_TEST_OWNER_EMAIL="$OWNER_EMAIL"
+export ROUND_FRAME_TEST_SETUP_LINK="<fresh owner setup link>"
 npm run test:browser
 ```
 
-The API suite migrates and removes its own test schema. Run browser checks against a local synthetic-data server and a fixture provisioned with the same commands above. Set `ROUND_FRAME_TEST_ORIGIN`, `ROUND_FRAME_TEST_OWNER_EMAIL`, and `ROUND_FRAME_TEST_SETUP_LINK` to the local URL and a fresh, unclaimed owner invitation.
+The API tests create and remove a separate schema. The browser tests create a synthetic quiz in the workspace provided for testing.
 
-## Hosted pilot
+## Deployment
 
-Create independent web/API deployments and a new PostgreSQL project for Roundframe. Configure `PUBLIC_ORIGIN` on the API and `API_URL` on the web app, run the initial migration, then provision the pilot owner. Keep production credentials in hosting environment variables and share setup links privately. Choose a hosting plan that permits commercial use.
+Roundframe is ready to run locally. A hosted pilot needs a dedicated PostgreSQL database, separate web and API deployments, and a hosting plan that permits commercial use. Set `PUBLIC_ORIGIN` to the web origin and `API_URL` to the API origin, apply migrations, and provision the first owner. Share the one-time setup link privately.

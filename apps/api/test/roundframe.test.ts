@@ -75,6 +75,18 @@ test('workspace isolation, invited roster and guest quizzes preserve separate st
       email: 'organizer@example.test', displayName: 'Organizer', role: 'SERVANT', gradeIds: [cohort.id],
     }));
     const organizer = cookie(await claim('organizer@example.test', invitation.token));
+    const appearance = '/admin/appearance';
+    assert.equal((await request(appearance, organizer, { season: 'winter' }, 'PATCH')).status, 403);
+    assert.equal((await request(appearance, owner, { season: 'winter' }, 'PATCH', beta.id)).ok, false);
+    assert.equal((await request(appearance, owner, { season: 'holiday' }, 'PATCH')).status, 400);
+    assert.deepEqual(await ok(request(appearance, owner, { season: 'winter' }, 'PATCH')), { season: 'winter' });
+    assert.deepEqual(await ok(request(appearance, betaOwner, { season: 'spring' }, 'PATCH')), { season: 'spring' });
+    assert.equal(await db.auditLog.count({ where: { eventType: 'WORKSPACE_APPEARANCE_CHANGED' } }), 2);
+    const entryAppearance = '/auth/workspace-appearance?groupId=' + alpha.id;
+    assert.deepEqual(await ok(request(entryAppearance)), {});
+    assert.deepEqual(await ok(request(entryAppearance + '&invite=' + beta.rosterKey)), {});
+    assert.deepEqual(await ok(request(entryAppearance + '&invite=' + alpha.rosterKey)), { season: 'winter' });
+
     assert.equal((await ok<{ id: string }[]>(request('/admin/grades', organizer))).length, 1);
     assert.equal((await request('/admin/students?gradeId=' + forbiddenGrade.id, organizer)).status, 403);
     assert.equal((await request('/admin/students?gradeId=' + bravoGrade.id, owner)).status, 403);
@@ -109,9 +121,13 @@ test('workspace isolation, invited roster and guest quizzes preserve separate st
       const adminPath = '/admin/competitions/' + quiz.id;
       const entry = '/competitions/' + quiz.id + '/start';
       assert.equal((await request('/leaderboards/' + quiz.id)).status, 404);
+      assert.deepEqual(await ok(request('/leaderboards/' + quiz.id + '/appearance')), {});
+      assert.equal((await ok<{ season?: string }>(request('/auth/competition-entry/' + quiz.id))).season, undefined);
       assert.equal((await request(adminPath, betaOwner)).status, 404);
       assert.equal((await request(adminPath + '/results/export?format=csv', betaOwner)).status, 404);
       await ok(scoped(adminPath + '/activate', {}));
+      assert.equal((await ok<{ season?: string }>(request('/auth/competition-entry/' + quiz.id))).season, guestEntry ? 'winter' : undefined);
+      if (!guestEntry) assert.equal((await ok<{ season?: string }>(request('/auth/competition-entry/' + quiz.id + '?invite=' + alpha.rosterKey))).season, 'winter');
       assert.equal((await scoped(adminPath, { guestEntry: !guestEntry }, 'PATCH')).status, 409);
       const guestQuiz = guestEntry ? quiz.id : undefined;
       let session = rosterSession;
@@ -133,6 +149,7 @@ test('workspace isolation, invited roster and guest quizzes preserve separate st
       await ok(quizRequest('/attempts/' + attempt.id + '/submit', {}));
       const board = await ok<{ revision: string }>(scoped(adminPath + '/leaderboard', { scopes: ['overall'], tiePolicy: 'SCORE_THEN_TIME' }, 'PUT'));
       await ok(scoped(adminPath + '/leaderboard/publish', { revision: board.revision }));
+      assert.deepEqual(await ok(request('/leaderboards/' + quiz.id + '/appearance')), { season: 'winter' });
       const publication = await ok<{ boards: { rows: { name: string; score: number }[] }[] }>(request('/leaderboards/' + quiz.id));
       assert.equal(publication.boards[0].rows[0].name, guestEntry ? 'Guest comet' : 'Comet');
       assert.equal(publication.boards[0].rows[0].score, 5);
@@ -149,6 +166,8 @@ test('workspace isolation, invited roster and guest quizzes preserve separate st
       await ok(quizRequest('/attempts/' + replacement.id + '/submit', {}));
     }
     await ok(scoped('/admin/leaderboards/all', { published: true }, 'PUT'));
+    assert.deepEqual(await ok(request('/leaderboards/all/' + alpha.id + '/visibility')), { published: true, season: 'winter' });
+    assert.deepEqual(await ok(request('/leaderboards/all/' + beta.id + '/visibility')), { published: false });
     const cumulative = await ok<{ boards: { rows: { name: string; score: number }[] }[] }>(request('/leaderboards/all/' + alpha.id));
     assert.deepEqual(cumulative.boards[0].rows.map(row => [row.name, row.score]), [['Comet', 5]]);
   } finally {

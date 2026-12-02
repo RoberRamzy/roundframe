@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, errorText, groupGradeQuery, json, type Grade, type Principal, type Translate } from "../api";
+import { api, errorText, groupGradeQuery, json, type Grade, type Principal, type Season, type Translate } from "../api";
+import { SeasonArt } from "./seasons";
 import { Icon } from "./ui-icon";
 
 type Name = { id: string; displayLabel: string };
@@ -12,8 +13,8 @@ function normalizeDigits(value: string) {
   return value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit >= "۰" ? 0x06f0 : 0x0660)));
 }
 
-export function SignIn({ staff, groupId, invite, setup, t, onSignIn }: {
-  staff: boolean; groupId?: string; invite?: string; setup?: string; t: Translate; onSignIn: (principal: Principal) => void;
+export function SignIn({ staff, groupId, invite, setup, season, t, onSignIn }: {
+  staff: boolean; groupId?: string; invite?: string; setup?: string; season: Season; t: Translate; onSignIn: (principal: Principal) => void;
 }) {
   const [mode, setMode] = useState<Mode>(setup ? "activate" : "login");
   const [grades, setGrades] = useState<Grade[]>([]);
@@ -92,11 +93,12 @@ export function SignIn({ staff, groupId, invite, setup, t, onSignIn }: {
     : t("Sign in", "تسجيل الدخول");
   const credentialHint = staff ? t("Use at least 12 characters.", "استخدم ١٢ حرفًا على الأقل.")
     : t("Enter exactly six digits.", "أدخل ستة أرقام بالضبط.");
-  return <main id="main-content" className="entry">
-    <section className="welcome">
+  return <main id="main-content" className="entry sign-in-entry">
+    <section className="welcome sign-in-welcome">
       <h1>{staff ? t("Your quiz workspace", "مساحة الاختبارات") : t("Ready to take your quiz?", "هل أنت مستعد للاختبار؟")}</h1>
       <p>{staff ? t("Manage questions, invitations, and results in one place.", "أدر الأسئلة والدعوات والنتائج في مكان واحد.")
         : t("Use the invitation from your organizer to find your cohort.", "استخدم دعوة المنظّم للعثور على مجموعتك.")}</p>
+      <SeasonArt season={season}/>
     </section>
 
     <section className="entry-card" aria-labelledby="entry-heading">
