@@ -70,16 +70,16 @@ The schema calls workspaces `CompetitionGroup`, cohorts `Grade`, participants `S
 
 ```mermaid
 sequenceDiagram
-    actor Participant
+    actor Learner as Quiz taker
     participant Web as Next.js quiz player
     participant API as NestJS attempt service
     participant DB as PostgreSQL
-    Participant->>Web: Start quiz
+    Learner->>Web: Start quiz
     Web->>API: POST /api/competitions/{id}/start
     API->>DB: Lock rows, check eligibility, snapshot and shuffle questions
     DB-->>API: Saved attempt and deadline
     API-->>Web: Server time and current question
-    Participant->>Web: Answer or continue
+    Learner->>Web: Answer or continue
     Web->>API: POST /api/attempts/{id}/answers
     API->>DB: Verify deadline and revision, save answer
     API-->>Web: Current server state
@@ -87,7 +87,7 @@ sequenceDiagram
         Web->>API: GET /api/attempts/{id}/status
         API-->>Web: Saved answer, position, and deadline
     end
-    Participant->>Web: Submit quiz
+    Learner->>Web: Submit quiz
     Web->>API: POST /api/attempts/{id}/submit
     API->>DB: Finalize and score in one transaction
     API-->>Web: Final attempt state
