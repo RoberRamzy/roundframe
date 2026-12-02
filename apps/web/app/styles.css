@@ -509,23 +509,83 @@ form .notice { margin-block: .35rem; }
 .season-option span { display: flex; align-items: center; gap: .4rem; padding: .5rem; min-height: 44px; }
 .season-option input { accent-color: var(--accent); }
 .effects-control span { border-radius: 5px; padding-inline: .45rem; background: var(--tint); color: var(--ink); }
-.snowfall { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.snowfall span {
+.season-effects { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.season-effects span {
   position: absolute;
   inset-inline-start: var(--x);
   top: calc(-1 * var(--size));
   width: var(--size);
   height: var(--size);
+  animation: var(--flight) var(--duration) linear var(--delay) infinite;
+}
+.season-effects[data-effect="winter"] { --flight: snow-drift; }
+.season-effects[data-effect="winter"] span {
   border-radius: 50%;
   background: var(--snow);
   box-shadow: 0 1px 3px #2a405938;
   opacity: .88;
-  animation: snow-drift var(--duration) linear var(--delay) infinite;
 }
-.snowfall[data-paused="true"] span, .site:has(.quiz-top) .snowfall span { animation-play-state: paused; }
-.site:has(.quiz-top) :is(.snowfall, .effects-control) { visibility: hidden; }
+.season-effects[data-effect="autumn"] {
+  --flight: leaf-tumble;
+  --leaf: #b04b26;
+  --leaf-light: #e6a436;
+}
+.season-effects[data-effect="autumn"] span {
+  background: linear-gradient(95deg, var(--leaf) 47%, #663320 53%, var(--leaf-light) 58%);
+  clip-path: polygon(50% 0%, 58% 24%, 67% 16%, 66% 36%, 88% 26%, 82% 47%, 98% 45%, 88% 64%, 66% 72%, 71% 84%, 54% 80%, 53% 100%, 47% 100%, 47% 80%, 30% 84%, 35% 72%, 12% 64%, 2% 45%, 18% 47%, 12% 26%, 34% 36%, 33% 16%, 42% 24%);
+  opacity: .66;
+}
+.season-effects[data-effect="autumn"] span:nth-child(3n) { --leaf: #983b40; --leaf-light: #d97243; }
+.season-effects[data-effect="autumn"] span:nth-child(3n + 1) { --leaf: #bf6923; --leaf-light: #f2bf59; }
+.season-effects[data-effect="spring"] {
+  --flight: petal-flutter;
+  --petal: #d57598;
+  --petal-light: #f5c4d3;
+}
+.season-effects[data-effect="spring"] span {
+  height: calc(var(--size) * .73);
+  background: linear-gradient(38deg, var(--petal), var(--petal-light) 82%);
+  border-radius: 76% 34% 52% 28% / 80% 42% 56% 29%;
+  opacity: .74;
+}
+.season-effects[data-effect="spring"] span:nth-child(3n) { --petal: #bd668f; --petal-light: #efd4e3; }
+.season-effects[data-effect="summer"] {
+  --flight: firefly-hover;
+  --firefly-core: #b17324;
+  --firefly-halo: #e1a541a0;
+}
+[data-theme="dark"] .season-effects[data-effect="summer"] {
+  --firefly-core: #ffe09a;
+  --firefly-halo: #ffbb52a0;
+}
+.season-effects[data-effect="summer"] span {
+  top: var(--y);
+  border-radius: 50%;
+  background: var(--firefly-core);
+  box-shadow: 0 0 7px 2px var(--firefly-halo);
+}
+.season-effects[data-paused="true"] span, .site:has(.quiz-top) .season-effects span { animation-play-state: paused; }
+.site:has(.quiz-top) :is(.season-effects, .effects-control) { visibility: hidden; }
 @keyframes snow-drift {
   to { transform: translate3d(var(--drift), calc(100dvh + var(--size)), 0); }
+}
+@keyframes leaf-tumble {
+  from { transform: translate3d(0, 0, 0) rotate(var(--tilt)); }
+  35% { transform: translate3d(calc(var(--drift) * .7), 35dvh, 0) rotate(calc(var(--tilt) + 120deg)) scaleX(.55); }
+  69% { transform: translate3d(calc(var(--drift) * -.16), 69dvh, 0) rotate(calc(var(--tilt) + 240deg)); }
+  to { transform: translate3d(var(--drift), calc(100dvh + var(--size)), 0) rotate(calc(var(--tilt) + 350deg)); }
+}
+@keyframes petal-flutter {
+  from { transform: translate3d(0, 0, 0) rotate(var(--tilt)); }
+  40% { transform: translate3d(calc(var(--drift) * .9), 40dvh, 0) rotate(calc(var(--tilt) + 80deg)); }
+  66% { transform: translate3d(calc(var(--drift) * .5), 66dvh, 0) rotate(calc(var(--tilt) + 165deg)) scaleY(.38); }
+  to { transform: translate3d(calc(var(--drift) * 1.45), calc(100dvh + var(--size)), 0) rotate(calc(var(--tilt) + 240deg)); }
+}
+@keyframes firefly-hover {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0; }
+  24% { transform: translate3d(calc(var(--drift) * .3), -20px, 0); opacity: .75; }
+  53% { transform: translate3d(var(--drift), -42px, 0); opacity: .2; }
+  76% { transform: translate3d(calc(var(--drift) * .65), -61px, 0); opacity: .62; }
 }
 @media (max-width: 760px) {
   .site[data-season] .entry { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -534,8 +594,9 @@ form .notice { margin-block: .35rem; }
   .sign-in-entry .sign-in-welcome { display: none; }
   .guest-entry .season-art { display: block; width: min(100%, 216px); justify-self: center; }
   .leaderboard-banner h1, .student-heading h1 { font-size: clamp(1.68rem, 7vw, 2.5rem); }
-  .snowfall span:nth-child(n+13) { display: none; }
+  .season-effects span:nth-child(n+13),
+  .season-effects:not([data-effect="winter"]) span:nth-child(n+10) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .snowfall, .effects-control { display: none; }
+  .season-effects, .effects-control { display: none; }
 }

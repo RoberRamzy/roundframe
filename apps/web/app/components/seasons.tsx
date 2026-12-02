@@ -14,7 +14,14 @@ export function SeasonArt({ season }: { season: Season }) {
   return <div className="season-art" data-art={season} aria-hidden="true"/>;
 }
 
-export function Snowfall({ enabled }: { enabled: boolean }) {
+const particles = {
+  autumn: { count: 20, size: 12, spread: 12, duration: 13, wind: 86 },
+  spring: { count: 22, size: 8, spread: 9, duration: 16, wind: 114 },
+  summer: { count: 20, size: 4, spread: 5, duration: 11, wind: 48 },
+  winter: { count: 24, size: 4, spread: 9, duration: 11, wind: 32 },
+} satisfies Record<Season, { count: number; size: number; spread: number; duration: number; wind: number }>;
+
+export function SeasonalEffects({ season, enabled }: { season: Season; enabled: boolean }) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!enabled) return;
@@ -24,15 +31,21 @@ export function Snowfall({ enabled }: { enabled: boolean }) {
     return () => document.removeEventListener("visibilitychange", update);
   }, [enabled]);
   if (!enabled) return null;
-  return <div className="snowfall" data-paused={hidden} aria-hidden="true">
-      {Array.from({ length: 24 }, (_, index) => <span key={index} style={{
+  const { count, size, spread, duration, wind } = particles[season];
+  return <div key={season} className="season-effects" data-effect={season} data-paused={hidden} aria-hidden="true">
+    {Array.from({ length: count }, (_, index) => {
+      const seconds = duration + index * 17 % 11;
+      return <span key={index} style={{
         "--x": `${(index * 37 + 11) % 100}%`,
-        "--size": `${4 + (index * 13 % 9)}px`,
-        "--duration": `${11 + (index * 17 % 11)}s`,
-        "--delay": `-${index * 1.71}s`,
-        "--drift": `${index % 2 ? 32 : -28}px`,
-      } as CSSProperties}/>)}
-    </div>;
+        "--size": `${size + index * 13 % spread}px`,
+        "--duration": `${seconds}s`,
+        "--delay": `-${seconds * ((index * 47 + 19) % 100) / 100}s`,
+        "--drift": `${(index % 2 ? wind : -wind) * (0.6 + (index % 5) / 10)}px`,
+        "--tilt": `${index * 83 % 360}deg`,
+        "--y": `${18 + (index * 29 % 74)}%`,
+      } as CSSProperties}/>;
+    })}
+  </div>;
 }
 
 export function EffectsToggle({ enabled, onChange, t }: {

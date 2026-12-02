@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, api, errorText, groupHome, json, overallBoardPath, type Language, type Season, type Theme, type Translate } from "../api";
 import { SiteBrand } from "./site-brand";
 import { Icon } from "./ui-icon";
-import { EffectsToggle, SeasonArt, Snowfall } from "./seasons";
+import { EffectsToggle, SeasonArt, SeasonalEffects } from "./seasons";
 
 type Row = { rank: number; name: string; grade: string; score: number; maxScore: number; competitions?: number };
 type Board = { scope: string; name: string | null; rows: Row[] };
@@ -270,7 +270,7 @@ export function PublicLeaderboard({ id, groupId, language, theme, season, initia
         : error ? <p role="alert">{error instanceof ApiError && [400, 404].includes(error.status) ? t("This leaderboard is unavailable.", "لوحة الترتيب غير متاحة.") : errorText(error, t)}</p>
           : <p role="status">{t("Loading standings…", "جارٍ تحميل الترتيب…")}</p>}
     </main>
-    {season === "winter" && <Snowfall enabled={effects}/>}
-    <footer className="site-footer"><bdi>Roundframe</bdi>{season === "winter" && <EffectsToggle enabled={effects} onChange={setEffects} t={t}/>}</footer>
+    <SeasonalEffects season={season} enabled={effects}/>
+    <footer className="site-footer"><bdi>Roundframe</bdi><EffectsToggle enabled={effects} onChange={setEffects} t={t}/></footer>
   </div>;
 }

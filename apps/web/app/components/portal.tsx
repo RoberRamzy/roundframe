@@ -8,7 +8,7 @@ import { SignIn } from "./sign-in";
 import { Staff } from "./staff";
 import { Student } from "./student";
 import { SiteBrand } from "./site-brand";
-import { EffectsToggle, SeasonArt, Snowfall } from "./seasons";
+import { EffectsToggle, SeasonArt, SeasonalEffects } from "./seasons";
 
 export function Portal({ staffEntry = false, competitionId, groupId, guestEntry = false, invite, setup,
   initialLanguage, initialTheme, initialPrincipal, initialSeason, initialEffects }: {
@@ -96,7 +96,7 @@ export function Portal({ staffEntry = false, competitionId, groupId, guestEntry 
           <p className="note">{t("Joining a quiz? Open the link from your organizer.", "هل تشارك في اختبار؟ افتح الرابط الذي أرسله المنظّم.")}</p>
         </section><SeasonArt season={season}/>
       </main>}
-    {season === "winter" && <Snowfall enabled={effects}/>}
-    <footer className="site-footer"><bdi>Roundframe</bdi>{season === "winter" && <EffectsToggle enabled={effects} onChange={setEffects} t={t}/>}</footer>
+    <SeasonalEffects season={season} enabled={effects}/>
+    <footer className="site-footer"><bdi>Roundframe</bdi><EffectsToggle enabled={effects} onChange={setEffects} t={t}/></footer>
   </div>;
 }

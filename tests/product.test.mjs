@@ -56,15 +56,15 @@ test('owner seasons, mobile RTL, accessible effects, and a guest attempt through
     const mobile = await guest.newPage();
     await mobile.goto('/competitions/' + id);
     assert.equal(await mobile.locator('.site').getAttribute('data-season'), 'winter');
-    assert.equal(await mobile.locator('.snowfall span:visible').count(), 12);
+    assert.equal(await mobile.locator('.season-effects span:visible').count(), 12);
     await mobile.emulateMedia({ reducedMotion: 'reduce' });
-    await mobile.locator('.snowfall').waitFor({ state: 'hidden' });
+    await mobile.locator('.season-effects').waitFor({ state: 'hidden' });
     await mobile.emulateMedia({ reducedMotion: 'no-preference' });
     await mobile.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await mobile.locator('.snowfall[data-paused="true"]').waitFor();
+    await mobile.locator('.season-effects[data-paused="true"]').waitFor();
     await mobile.evaluate(() => {
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
@@ -86,18 +86,19 @@ test('owner seasons, mobile RTL, accessible effects, and a guest attempt through
     const startResponse = mobile.waitForResponse(response => response.url().endsWith('/start') && response.ok());
     await mobile.getByRole('button', { name: 'Confirm and start' }).click();
     const started = await (await startResponse).json();
-    await mobile.locator('.snowfall').waitFor({ state: 'hidden' });
+    await mobile.locator('.season-effects').waitFor({ state: 'hidden' });
     await mobile.getByRole('radio', { name: 'Mercury' }).check();
     await mobile.getByText('Answer saved.', { exact: true }).waitFor();
     assert.ok(await fits(), 'The quiz must fit within 320 px');
     await chooseSeason('Spring');
     assert.equal(await mobile.locator('.site').getAttribute('data-season'), 'winter');
-    assert.equal(await mobile.locator('.snowfall').isVisible(), false);
+    assert.equal(await mobile.locator('.season-effects').isVisible(), false);
     await mobile.reload();
     assert.equal(await mobile.locator('.site').getAttribute('data-season'), 'spring');
     const resumeResponse = mobile.waitForResponse(response => response.url().endsWith('/student/attempts/' + started.id) && response.ok());
     await mobile.getByRole('button', { name: 'Continue attempt' }).click();
     assert.equal((await (await resumeResponse).json()).expiresAt, started.expiresAt);
+    await mobile.locator('.season-effects[data-effect="spring"]').waitFor({ state: 'hidden' });
     await mobile.getByText('Answer saved.', { exact: true }).waitFor();
     assert.equal(await mobile.getByRole('radio', { name: 'Mercury' }).isChecked(), true);
     await mobile.getByRole('button', { name: 'Submit attempt' }).click();
@@ -121,8 +122,17 @@ test('owner seasons, mobile RTL, accessible effects, and a guest attempt through
     await standings.getByRole('cell', { name: '5 / 5' }).waitFor();
     if (screenshots) await standings.screenshot({ path: screenshots + '/leaderboard.png', fullPage: true, animations: 'disabled' });
 
+    const motion = { Spring: 'petal-flutter', Summer: 'firefly-hover', Autumn: 'leaf-tumble', Winter: 'snow-drift' };
     for (const name of ['Spring', 'Summer', 'Autumn', 'Winter']) {
       await chooseSeason(name);
+      await standings.goto('/leaderboards/' + id);
+      assert.equal(await standings.locator('.season-effects').getAttribute('data-effect'), name.toLowerCase());
+      const boardEffects = standings.getByRole('button', { name: /Seasonal effects|المؤثرات الموسمية/ });
+      await boardEffects.click();
+      await standings.locator('.season-effects').waitFor({ state: 'detached' });
+      await standings.goto('/competitions/' + id);
+      assert.equal(await boardEffects.getAttribute('aria-pressed'), 'false');
+      await boardEffects.click();
       for (const [width, language] of [[1280, 'en'], [320, 'ar']]) {
         await standings.setViewportSize({ width, height: 800 });
         for (const theme of ['light', 'dark']) {
@@ -135,6 +145,16 @@ test('owner seasons, mobile RTL, accessible effects, and a guest attempt through
           assert.equal(await site.getAttribute('data-season'), name.toLowerCase());
           assert.equal(await site.getAttribute('data-theme'), theme);
           assert.equal(await site.getAttribute('dir'), language === 'ar' ? 'rtl' : 'ltr');
+          const animation = standings.locator('.season-effects');
+          assert.equal(await animation.getAttribute('data-effect'), name.toLowerCase());
+          assert.equal(await animation.getAttribute('aria-hidden'), 'true');
+          assert.equal(await animation.locator('span').first().evaluate(el => getComputedStyle(el).animationName), motion[name]);
+          if (width === 320) {
+            assert.equal(await animation.locator('span:visible').count(), name === 'Winter' ? 12 : 9);
+            await standings.emulateMedia({ reducedMotion: 'reduce' });
+            await animation.waitFor({ state: 'hidden' });
+            await standings.emulateMedia({ reducedMotion: 'no-preference' });
+          }
           assert.ok(await standings.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
           const contrast = await site.evaluate(element => {
             const style = getComputedStyle(element);
